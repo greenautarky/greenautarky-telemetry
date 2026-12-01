@@ -4,6 +4,18 @@ All notable changes to `greenautarky_telemetry` are documented here.
 The version is the single source of truth in `pyproject.toml` and
 `src/greenautarky_telemetry/manifest.json` (kept in lockstep; CI asserts it).
 
+## v0.2.6 — 2026-12-01
+
+### fix: a call that names one tier records a decision for that tier only
+
+Before: `async_set_preferences(hass, tier2=True)` on a device where nobody had
+decided also stored tier 1, at its starting value (on), with `accepted_at` and
+the policy version, so tier 1 data was sent although tier 1 was never chosen.
+After: a tier that is not named keeps its earlier decision (value and time); one
+nobody has decided is stored as not given (off, no `accepted_at`). Calls that
+name both tiers (the setup wizard) are unchanged. Tests: 6 new (4 red before);
+the old test that pinned tier 1 "on" in this case is corrected.
+
 ## v0.2.5 — 2026-11-26
 
 ### feat: `async_clear_preferences(hass)` — forget a recorded decision

@@ -48,7 +48,10 @@ async def test_set_preferences_writes_the_tiers_and_saves(hass, hass_storage):
     record = await async_set_preferences(hass, metrics=True)
 
     assert record["tiers"][TIER_2]["value"] is True
-    assert record["tiers"][TIER_1]["value"] is True  # untouched default
+    # Not named and never decided: stored as not given (was: the default "on",
+    # stamped as accepted - see test_partial_set.py).
+    assert record["tiers"][TIER_1]["value"] is False
+    assert record["tiers"][TIER_1]["accepted_at"] is None
     assert record["legacy"][LEGACY_TIER2_KEY] is True
     assert hass.data[DOMAIN]["preferences"] is record
     stored = next(v for k, v in hass_storage.items() if k.endswith("telemetry"))
