@@ -251,16 +251,35 @@ async def async_set_preferences(
     who said yes to Tier 2 was stored as ``tier2: false`` (bench device,
     2026-09-16). One builder, one caller contract, no second schema.
     """
-    current = _flatten_v2(hass.data[DOMAIN]["preferences"])
+    previous = hass.data[DOMAIN]["preferences"]
+    current = _flatten_v2(previous)
+    named: set[str] = set()
     if error_logs is not None:
         current[TIER_1] = bool(error_logs)
+        named.add(TIER_1)
     if metrics is not None:
         current[TIER_2] = bool(metrics)
+        named.add(TIER_2)
     if tier1 is not None:
         current[TIER_1] = bool(tier1)
+        named.add(TIER_1)
     if tier2 is not None:
         current[TIER_2] = bool(tier2)
+        named.add(TIER_2)
     new_record = _build_v2_record(current)
+    # Only a named tier is a decision now. An unnamed tier keeps the decision it
+    # has, with its own time; one nobody has decided is stored as not given.
+    old_tiers = (previous or {}).get("tiers", {}) or {}
+    for tier in (TIER_1, TIER_2):
+        if tier in named:
+            continue
+        old = old_tiers.get(tier) or {}
+        if old.get("accepted_at"):
+            new_record["tiers"][tier] = dict(old)
+        else:
+            new_record["tiers"][tier] = {"value": False, "accepted_at": None, "policy_version": None}
+        legacy = LEGACY_TIER1_KEY if tier == TIER_1 else LEGACY_TIER2_KEY
+        new_record["legacy"][legacy] = new_record["tiers"][tier]["value"]
     hass.data[DOMAIN]["preferences"] = new_record
     store: TelemetryStore = hass.data[DOMAIN]["store"]
     await store.async_save(new_record)
